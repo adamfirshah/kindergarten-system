@@ -10,8 +10,17 @@ export function AuthProvider({ children }) {
   const id = session?.user?.id
 
   useEffect(() => {
+    if (!supabase) {
+      setSession(null)
+      return undefined
+    }
+
     let active = true
     let eventReceived = false
+    const loadingTimeout = window.setTimeout(() => {
+      if (active && !eventReceived) setSession(null)
+    }, 12_000)
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       eventReceived = true
       if (active) {
@@ -30,6 +39,7 @@ export function AuthProvider({ children }) {
     window.addEventListener('user-access-updated', reload)
     return () => {
       active = false
+      window.clearTimeout(loadingTimeout)
       subscription.unsubscribe()
       window.removeEventListener('focus', reload)
       window.removeEventListener('user-access-updated', reload)
@@ -61,8 +71,10 @@ export function AuthProvider({ children }) {
     accountStatus: current?.status ?? null,
     loadingRole: Boolean(id && profile?.id !== id),
     isLoading: session === undefined,
-    signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }),
-    signOut: () => supabase.auth.signOut(),
+    signIn: (email, password) =>
+      supabase?.auth.signInWithPassword({ email, password })
+      ?? Promise.resolve({ data: null, error: new Error('Supabase is not configured') }),
+    signOut: () => supabase?.auth.signOut() ?? Promise.resolve({ error: null }),
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

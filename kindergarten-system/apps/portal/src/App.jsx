@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import DashboardPage from './pages/DashboardPage'
+import SupabaseConfigError from './components/SupabaseConfigError'
 import { ROLES } from './constants/roles'
+import { isSupabaseConfigured } from './lib/supabase'
 
 function AppRoutes() {
   const { session, userRole, isLoading, loadingRole, accountStatus, signOut } = useAuth()
@@ -51,6 +53,8 @@ function AppRoutes() {
 }
 
 export default function App() {
+  if (!isSupabaseConfigured) return <SupabaseConfigError />
+
   return (
     <AuthProvider>
       <AppRoutes />

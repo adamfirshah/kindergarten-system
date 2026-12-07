@@ -30,6 +30,8 @@ Optional:
 
 Redeploy after changing env vars.
 
+**If `/portal/` is a blank dark page:** the production JS bundle was almost certainly built **without** these variables. Open DevTools → Network → `index-*.js` is 200, but the app crashes or never loads login. Fix: add both `VITE_*` vars for **Production**, then **Deployments → Redeploy** (not “promote” alone). Local `.env` is not uploaded to Vercel.
+
 ### Supabase Auth URLs
 
 In Supabase → Authentication → URL configuration, add:
