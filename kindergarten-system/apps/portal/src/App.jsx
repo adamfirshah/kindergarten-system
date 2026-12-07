@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import DashboardPage from './pages/DashboardPage'
@@ -6,7 +7,17 @@ import { ROLES } from './constants/roles'
 function AppRoutes() {
   const { session, userRole, isLoading, loadingRole, accountStatus, signOut } = useAuth()
 
-  if (isLoading || (session && loadingRole)) {
+  const pathDeployment = import.meta.env.VITE_PATH_DEPLOYMENT === 'true'
+  const knownRole = Object.values(ROLES).includes(userRole)
+  const destination = userRole === ROLES.superAdmin ? '/admin/' : '/portal/'
+  const redirecting = pathDeployment && session && !isLoading && !loadingRole && knownRole &&
+    window.location.pathname.replace(/\/$/, '') !== destination.replace(/\/$/, '')
+
+  useEffect(() => {
+    if (redirecting) window.location.replace(destination)
+  }, [redirecting, destination])
+
+  if (redirecting || isLoading || (session && loadingRole)) {
     return (
       <div className="flex min-h-svh items-center justify-center bg-[#F0F0EB]">
         <div className="flex flex-col items-center gap-3">

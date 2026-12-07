@@ -24,7 +24,7 @@ export function RevealFooter({ language, portalUrl }) {
           <a href="#/what-we-do">{en ? 'What We Do' : 'Tentang Kami'} ↗</a>
           <a href="#/faqs">{en ? 'FAQs' : 'Soalan Lazim'} ↗</a>
           <a href="#/join">{en ? 'Join Us' : 'Daftar'} ↗</a>
-          <a href={portalUrl}>{en ? 'Log in' : 'Log masuk'} ↗</a>
+          {portalUrl ? <a href={portalUrl}>{en ? 'Log in' : 'Log masuk'} ↗</a> : <span aria-disabled="true">{en ? 'Portal coming soon' : 'Portal akan datang'}</span>}
         </nav>
       </div>
       <div className="footer-bottom"><p>{en ? 'Kindergarten management, simplified.' : 'Pengurusan tadika, dipermudah.'}</p><a href="#/" onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}>{en ? 'Back to top' : 'Kembali ke atas'} ↑</a></div>

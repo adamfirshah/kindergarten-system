@@ -20,7 +20,8 @@
     "preview:landing": "npm run preview --workspace=@kindergarten/landing",
     "preview:portal": "npm run preview --workspace=@kindergarten/portal",
     "preview:admin": "npm run preview --workspace=@kindergarten/admin",
-    "test:db": "node scripts/test-database.mjs"
+    "test:db": "node scripts/test-database.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

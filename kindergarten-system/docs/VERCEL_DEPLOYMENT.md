@@ -1,21 +1,61 @@
 # Vercel deployment
 
-Use three Vercel projects connected to the same GitHub repository. The repository currently contains a `kindergarten-system/` directory, so include that prefix in each Root Directory.
+## Single-domain deployment (current)
 
-- Landing: `kindergarten-system/apps/landing`, main domain (or its own vercel.app URL).
-- Portal: `kindergarten-system/apps/portal`, `portal.<your-domain>`.
-- Superadmin: `kindergarten-system/apps/admin`, `superadmin.<your-domain>`.
+Use **one** Vercel project for landing + portal + admin on the same URL (e.g. `kindergarten-system-r2am.vercel.app`).
 
-For each project select Vite, enable **Include source files outside of the Root Directory in the Build Step**, set Install Command to `cd ../.. && npm ci`, Build Command to `npm run build`, and Output Directory to `dist`. The admin entry imports portal source and the landing uses shared packages, so outside-root sources are required. Set the Production Branch to `staging` if deploying the branch pushed in this session; otherwise merge into your chosen production branch first.
+### Vercel project settings
 
-Deploy landing first if only the marketing site should be public initially. Set `VITE_PORTAL_URL` on the landing project to the actual portal HTTPS URL before enabling its login link; without this variable the current code falls back to localhost. Configure it for each relevant deployment environment and redeploy after changes.
+| Setting | Value |
+|--------|--------|
+| **Root Directory** | `apps/landing` (or `kindergarten-system/apps/landing` if the repo root is the parent folder) |
+| **Include source files outside Root Directory** | **Enabled** (required for `build-vercel.mjs` to build portal/admin) |
+| **Framework** | Vite (or leave on auto; `apps/landing/vercel.json` overrides build) |
+| **Build Command** | Use repo `vercel.json`: `node ../../scripts/build-vercel.mjs` |
+| **Output Directory** | `dist` |
+| **Install Command** | `cd ../.. && npm ci` |
 
-Portal and superadmin require `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable/anon key only). Never expose a service-role key through a VITE variable. Configure the intended production authentication URLs in Supabase and apply the documented migrations before live user acceptance testing.
+If the dashboard still runs only `vite build` for landing, portal and admin will **not** be copied into `dist`, and **Log in** will 404 at `/portal/`.
 
-The admin app currently imports the same role-aware App as the portal. Separate deployments do not yet restrict login to different roles or redirect superadmins between origins. Keep existing database authorization/RLS; implement and verify an explicit app-entry role gate if exclusive superadmin access is required. Browser sessions are also separate across origins; automatic cross-domain login is not implemented.
+### Environment variables (Vercel → Project → Settings → Environment Variables)
 
-`/landing`, `/portal`, and `/superadmin` are paths on one domain, not three domains. The current builds use root asset paths; deploying them under path prefixes would need additional base-path and routing configuration.
+Set for **Production** (and Preview if you test PRs):
 
-Verification on 2026-09-10: `npm run lint` passed with zero errors/warnings, then `npm run build` passed for all three apps. Portal/admin emit the existing >500 kB chunk-size warning. Hosted Vercel deployment and authenticated browser UAT are not covered by these checks.
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
 
-Reference: https://vercel.com/docs/monorepos
+Optional:
+
+- `VITE_PORTAL_URL` — only if portal lives on a **different** domain than landing (normally omit; login uses `https://your-domain/portal/`)
+
+Redeploy after changing env vars.
+
+### Supabase Auth URLs
+
+In Supabase → Authentication → URL configuration, add:
+
+- Site URL: `https://kindergarten-system-r2am.vercel.app/portal/` (or your custom domain)
+- Redirect URLs: include  
+  `https://kindergarten-system-r2am.vercel.app/portal/**`  
+  `https://kindergarten-system-r2am.vercel.app/admin/**`
+
+### After deploy
+
+- Landing: `https://kindergarten-system-r2am.vercel.app/`
+- Portal login: `https://kindergarten-system-r2am.vercel.app/portal/`
+- Super Admin (after login redirect): `https://kindergarten-system-r2am.vercel.app/admin/`
+
+Local dev is unchanged: landing `:5173`, portal `:5174`, admin `:5175`.
+
+Use one Vercel project with Root Directory `kindergarten-system/apps/landing` and enable source files outside the Root Directory. The checked-in `apps/landing/vercel.json` sets the install command, combined build command and output directory. Remove conflicting dashboard overrides if present.
+
+- `/` serves the landing.
+- `/portal/` serves branch admin, teacher, parent and accountant accounts.
+- `/admin/` serves superadmin accounts.
+
+The login link opens `/portal/`. After the account role is loaded, superadmin is redirected to `/admin/`; other recognised roles opening `/admin/` are redirected to `/portal/`. Sessions share the same origin. These redirects do not replace database RLS or RPC authorization.
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project (publishable/anon key only), since this project now builds the authenticated apps too. Configure the production authentication URLs in Supabase. Deploy a branch containing these changes and redeploy after environment changes. `VITE_PORTAL_URL` is no longer needed for this setup.
+
+Run `npm run build:vercel` locally. It builds all three apps with separate asset bases and copies portal/admin into the landing output directory. Local development ports remain unchanged.
+

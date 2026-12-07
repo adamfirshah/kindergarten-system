@@ -5,6 +5,7 @@ import portalLogo from './assets/logo-green.png'
 import { HeroVideo } from './HeroVideo.jsx'
 import { RevealFooter } from './RevealFooter.jsx'
 import { InfoPage } from './InfoPages.jsx'
+import { resolvePortalUrl } from './portalUrl.js'
 
 const translations = {
   "Pengurusan tadika": "Kindergarten management",
@@ -147,7 +148,7 @@ export function LandingApp() {
   const infoPage = route.startsWith('#/what-we-do') ? 'roles' : route === '#/faqs' ? 'faq' : null
   const plan = plans.find(item => item.code === selected)
   const join = (code = 'basic') => { setSelected(code); setReview(false); window.location.hash = '/join' }
-  const portalUrl = import.meta.env.VITE_PORTAL_URL || 'http://localhost:5174'
+  const portalUrl = resolvePortalUrl()
   return <><div ref={sceneRef} className={`page-shell ${!joining && !infoPage ? 'home-scene' : 'inner-scene'}`}>
     {!joining && !infoPage && <HeroVideo language={language} />}
     <header className={`header${menuOpen ? ' menu-open' : ''}`} onKeyDown={event => {
@@ -174,7 +175,7 @@ export function LandingApp() {
       <a className="brand" href="#/" aria-label="PAPA home"><img src={portalLogo} alt="PAPA" /></a>
       <nav id="landing-navigation" className="nav-right" aria-label={t("Navigasi utama")}>
         <a href="#/faqs">{language === 'en' ? 'FAQs' : 'Soalan Lazim'}</a>
-        <a href={portalUrl}>{t("Log masuk ↗")}</a>
+        {portalUrl ? <a href={portalUrl}>{t("Log masuk ↗")}</a> : <span aria-disabled="true" title={language === 'en' ? 'Portal coming soon' : 'Portal akan datang'}>{language === 'en' ? 'Portal coming soon' : 'Portal akan datang'}</span>}
         <button className="nav-join" onClick={() => join()}>{t("Join Us")}</button>
         <div className="language-switch" role="group" aria-label={language === 'en' ? 'Language' : 'Bahasa'}>
           <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
